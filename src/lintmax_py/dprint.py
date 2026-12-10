@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -12,6 +13,7 @@ from pathlib import Path
 
 HOST = "https://plugins.dprint.dev/"
 TIMEOUT = 15
+USER_AGENT = "lintmax-py"
 TTL_SECONDS = 6 * 60 * 60
 
 
@@ -106,10 +108,12 @@ def plugin_path(pinned: str) -> str | None:
 
 
 def latest_url(path: str) -> str | None:
+    request = urllib.request.Request(f"{HOST}{path}/latest.json", headers={"User-Agent": USER_AGENT})
     try:
-        with urllib.request.urlopen(f"{HOST}{path}/latest.json", timeout=TIMEOUT) as response:  # ruff: ignore[suspicious-url-open-usage]
+        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:  # ruff: ignore[suspicious-url-open-usage]
             body = json.load(response)
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError):
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as error:
+        print(f"lintmax-py: latest {path} unreadable ({error}); keeping the pinned plugin", file=sys.stderr)
         return None
     url = body.get("url") if isinstance(body, dict) else None
     return url if isinstance(url, str) and url.startswith(HOST) else None

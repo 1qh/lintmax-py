@@ -29,13 +29,13 @@ stays an error; only the automatic edit is withheld, so the author decides what 
 """
 
 DPRINT_SEED = [
-    "https://plugins.dprint.dev/json-0.23.0.wasm",
-    "https://plugins.dprint.dev/markdown-0.22.1.wasm",
-    "https://plugins.dprint.dev/toml-0.7.0.wasm",
-    "https://plugins.dprint.dev/dockerfile-0.4.1.wasm",
+    "https://plugins.dprint.dev/json-0.28.3.wasm",
+    "https://plugins.dprint.dev/markdown-0.31.1.wasm",
+    "https://plugins.dprint.dev/toml-0.11.3.wasm",
+    "https://plugins.dprint.dev/dockerfile-0.11.0.wasm",
     "https://plugins.dprint.dev/g-plane/pretty_yaml-v0.6.0.wasm",
-    "https://plugins.dprint.dev/g-plane/malva-v0.16.0.wasm",
-    "https://plugins.dprint.dev/g-plane/markup_fmt-v0.27.3.wasm",
+    "https://plugins.dprint.dev/g-plane/malva-v0.16.2.wasm",
+    "https://plugins.dprint.dev/g-plane/markup_fmt-v0.28.0.wasm",
     "https://plugins.dprint.dev/g-plane/pretty_graphql-v0.2.3.wasm",
     "https://plugins.dprint.dev/bartlomieju/lax-sql-0.3.0.wasm",
 ]
@@ -199,6 +199,7 @@ def dprint_json(root: Path) -> str:
                 "newLineKind": "lf",
                 "includes": ["**/*"],
                 "excludes": [*EXCLUDES, *(glob for pat in declared for glob in (pat, f"{pat}/**"))],
+                "markdown": {"table.cellPadding": "space"},
                 "plugins": bump(DPRINT_SEED),
             },
             indent=2,
