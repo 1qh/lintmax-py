@@ -91,3 +91,18 @@ def test_deptry_judges_a_nested_project_from_its_own_manifest(
     assert (str(inner)) in [cwd for _, cwd in deptry]
     root_cmd = next(c for c, cwd in deptry if cwd == str(tmp_path))
     assert root_cmd[root_cmd.index("--extend-exclude") + 1] == "pinned/"
+
+
+def test_a_manifest_inside_a_declared_generated_path_is_no_nested_project(tmp_path: Path) -> None:
+    (tmp_path / "pyproject.toml").write_text(
+        '[project]\nname = "outer"\n\n[tool.lintmax-py]\ngenerated = [".build/"]\n',
+        encoding="utf-8",
+    )
+    vendored = tmp_path / ".build" / "source"
+    vendored.mkdir(parents=True)
+    (vendored / "pyproject.toml").write_text('[project]\nname = "vendored"\n', encoding="utf-8")
+    own = tmp_path / "pinned"
+    own.mkdir()
+    (own / "pyproject.toml").write_text('[project]\nname = "inner"\n', encoding="utf-8")
+
+    assert gate.nested_projects(tmp_path) == [own]
