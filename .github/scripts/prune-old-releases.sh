@@ -19,7 +19,7 @@ all_tags() {
   status=$?
   set -e
   if [[ ${status} -ne 0 ]]; then
-    if printf '%s' "${out}" | grep -q 'Not Found'; then
+    if [[ ${out} == *'Not Found'* ]]; then
       return 0
     fi
     echo "prune-old-releases: cannot list tags for $1: ${out}" >&2
@@ -81,7 +81,7 @@ while read -r t; do
   set -e
   if [[ ${status} -eq 0 ]]; then
     echo "deleted dangling tag ${t}"
-  elif printf '%s' "${out}" | grep -q 'Reference does not exist'; then
+  elif [[ ${out} == *'Reference does not exist'* ]]; then
     echo "tag ${t} already gone"
   else
     echo "prune-old-releases: could not delete tag ${t}: ${out}" >&2
