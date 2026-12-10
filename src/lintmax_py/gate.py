@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from . import comments, config, dprint, rules, staleness, tools
-from .paths import SKIP_DIRS, generated, generated_regex, is_generated, skipped, sources
+from .paths import SKIP_DIRS, generated, generated_regex, skipped, sources
 from .proc import DEFAULT_IO, Result, RunIO, run
 
 if TYPE_CHECKING:
@@ -97,21 +97,15 @@ def nested_projects(root: Path) -> list[Path]:
     reports every one of its imports as unresolvable, which is a finding about the invocation rather
     than the code. A directory carrying its own `pyproject.toml` is checked against its own `.venv`
     and excluded from the root run, so each file is judged exactly once, against the environment
-    it actually runs in. A manifest inside a declared generated path belongs to output or a vendored
-    tree, never to the project, so it is no nested project.
+    it actually runs in. Manifests come from the same walk as every judged file, so one inside a
+    declared generated path or a Git-ignored folder (output, a vendored tree, a scratch checkout)
+    is no nested project.
 
     Returns:
         The nested project directories, outermost first.
 
     """
-    declared = generated(root)
-    return sorted(
-        manifest.parent
-        for manifest in root.rglob("pyproject.toml")
-        if manifest.parent != root
-        and not skipped(manifest.parent.relative_to(root))
-        and not is_generated(manifest.parent, root, declared)
-    )
+    return sorted(manifest.parent for manifest in sources(root, "pyproject.toml") if manifest.parent != root)
 
 
 def _environment(root: Path) -> list[str]:

@@ -4,13 +4,13 @@ Maximum-strictness Python quality gate in one command. Zero per-project config. 
 
 ## The lintmax family
 
-| Variant | Language | Command |
-| --- | --- | --- |
-| [lintmax](https://github.com/1qh/lintmax) | TypeScript and JavaScript | `lintmax` |
-| [lintmax-go](https://github.com/1qh/lintmax-go) | Go | `lintmax-go` |
-| [**lintmax-py**](https://github.com/1qh/lintmax-py) | Python | `lintmax-py` |
-| [lintmax-rs](https://github.com/1qh/lintmax-rs) | Rust | `cargo lintmax` |
-| [lintmax-cs](https://github.com/1qh/lintmax-cs) | C# and XAML | `lintmax-cs` |
+| Variant                                             | Language                  | Command         |
+| --------------------------------------------------- | ------------------------- | --------------- |
+| [lintmax](https://github.com/1qh/lintmax)           | TypeScript and JavaScript | `lintmax`       |
+| [lintmax-go](https://github.com/1qh/lintmax-go)     | Go                        | `lintmax-go`    |
+| [**lintmax-py**](https://github.com/1qh/lintmax-py) | Python                    | `lintmax-py`    |
+| [lintmax-rs](https://github.com/1qh/lintmax-rs)     | Rust                      | `cargo lintmax` |
+| [lintmax-cs](https://github.com/1qh/lintmax-cs)     | C# and XAML               | `lintmax-cs`    |
 
 Every variant is built to 1 contract: the same 4 commands, `ok` on success and detail only on failure, every rule at error or off, tools always at their latest release, and no per-project rule configuration. A variant that departs from it names the departure under Strictness policy.
 
@@ -34,12 +34,12 @@ Registry installation and package availability are unproven by the source audit.
 
 Syntax: `lintmax-py [command] [path]`; the path defaults to `.` and follows the command.
 
-| Command | Does |
-| --- | --- |
-| `lintmax-py fix [path]` (default) | Strip eligible comments, format, apply eligible safe and unsafe Ruff fixes, and run the full gate. |
-| `lintmax-py check [path]` | Report findings without intended target formatting edits; still install tools and write caches and temporary configs. |
-| `lintmax-py version` | Print the installed version, or `0+unknown` without distribution metadata. |
-| `lintmax-py rules` | Summarize installed Ruff counts, base disables and resolved tools; requires installed Ruff and does not refresh tools or enumerate individual rules. |
+| Command                           | Does                                                                                                                                                 |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lintmax-py fix [path]` (default) | Strip eligible comments, format, apply eligible safe and unsafe Ruff fixes, and run the full gate.                                                   |
+| `lintmax-py check [path]`         | Report findings without intended target formatting edits; still install tools and write caches and temporary configs.                                |
+| `lintmax-py version`              | Print the installed version, or `0+unknown` without distribution metadata.                                                                           |
+| `lintmax-py rules`                | Summarize installed Ruff counts, base disables and resolved tools; requires installed Ruff and does not refresh tools or enumerate individual rules. |
 
 Clean gate runs print `ok` and exit `0`; there is no cached-success output, findings print `{stage}: {detail}` to stderr and exit `1`, invalid directories or arguments exit `2`, and successful `version`/`rules` commands exit `0`.
 Unhandled exceptions can bypass the finding format; their exact output and exit status are unproven.
@@ -58,24 +58,24 @@ Unhandled exceptions can bypass the finding format; their exact output and exit 
 The native walker skips conventional cache, environment and build directories, declared generated paths and Git-ignored files.
 External tools have their own discovery behavior; the gate does not guarantee whole-tree coverage.
 
-| Stage | Tool | Covers | Enforces |
-| --- | --- | --- | --- |
-| Preflight | `uv`, Ruff inventory, native config generation | 9 child tools and generated configs | Resolve/install tools, inventory installed Ruff and inspect Expat; missing Ruff stops the gate. |
-| Comments | Native `tokenize` filtering | Selected Python files | Strip comments except preserved directive, copyright, SPDX and reason prefixes; retain docstrings. Tokenization failures leave text unchanged. |
-| Python format | `ruff format` | Root with generated exclusions | Width 123, preview and docstring-code formatting; `check` reports differences. |
-| Python lint | `ruff check` | Root with generated exclusions | `ALL` plus installed preview selectors, subject to disables; eligible unsafe fixes in `fix`. |
-| Python format after fixes | `ruff format` | Same scope, `fix` only | Format again; earlier findings remain. |
-| Root types | `ty check --error all` | Root, excluding nested projects and generated paths | All diagnostics at error; optional root `.venv`. |
-| Nested types | `ty check --error all --project` | Each sorted nested manifest directory | Separate project and optional `.venv`; no generated or deeper-nested exclusions supplied. |
-| Dead code | Vulture | Selected Python files, when present | Project name/decorator allowances plus detected `TypedDict` fields, `pytestmark` and `@pytest.fixture`. |
-| Repository format | `dprint` | Files supported by resolved plugins | Width 123, 2-space indentation, LF; reject Markdown changes that alter inline-code content multisets. |
-| Spelling | `typos` | Root files and filenames with generated exclusions | Both checks enabled; report only, even in `fix`. |
-| Shell format | `shfmt` | Selected `*.sh` files, when present | `-s -ci -bn -sr -i 2`; parse changed output with the shebang-selected shell and restore invalid fixes. |
-| Shell lint | ShellCheck | Same `*.sh` files after formatting | `--enable=all --severity=style --external-sources`. |
-| Nested dependencies | `deptry` | Each sorted nested project | Dependency checks with derived first-party/development extras and optional site-packages; no deeper-nested exclusions supplied. |
-| Root dependencies | `deptry` | Root when `pyproject.toml` exists | Same checks, excluding nested and root-generated paths. |
-| Vulnerabilities | `pip-audit` | Runs from root when `pyproject.toml` exists | No explicit target dependency set, `.venv` or database selection supplied; target-project coverage is unproven. |
-| Staleness | Native PyPI comparison | Root manifest, lock and holds | Version/specifier and hold checks; no rewriting. |
+| Stage                     | Tool                                           | Covers                                              | Enforces                                                                                                                                       |
+| ------------------------- | ---------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Preflight                 | `uv`, Ruff inventory, native config generation | 9 child tools and generated configs                 | Resolve/install tools, inventory installed Ruff and inspect Expat; missing Ruff stops the gate.                                                |
+| Comments                  | Native `tokenize` filtering                    | Selected Python files                               | Strip comments except preserved directive, copyright, SPDX and reason prefixes; retain docstrings. Tokenization failures leave text unchanged. |
+| Python format             | `ruff format`                                  | Root with generated exclusions                      | Width 123, preview and docstring-code formatting; `check` reports differences.                                                                 |
+| Python lint               | `ruff check`                                   | Root with generated exclusions                      | `ALL` plus installed preview selectors, subject to disables; eligible unsafe fixes in `fix`.                                                   |
+| Python format after fixes | `ruff format`                                  | Same scope, `fix` only                              | Format again; earlier findings remain.                                                                                                         |
+| Root types                | `ty check --error all`                         | Root, excluding nested projects and generated paths | All diagnostics at error; optional root `.venv`.                                                                                               |
+| Nested types              | `ty check --error all --project`               | Each sorted nested manifest directory               | Separate project and optional `.venv`; no generated or deeper-nested exclusions supplied.                                                      |
+| Dead code                 | Vulture                                        | Selected Python files, when present                 | Project name/decorator allowances plus detected `TypedDict` fields, `pytestmark` and `@pytest.fixture`.                                        |
+| Repository format         | `dprint`                                       | Files supported by resolved plugins                 | Width 123, 2-space indentation, LF; reject Markdown changes that alter inline-code content multisets.                                          |
+| Spelling                  | `typos`                                        | Root files and filenames with generated exclusions  | Both checks enabled; report only, even in `fix`.                                                                                               |
+| Shell format              | `shfmt`                                        | Selected `*.sh` files, when present                 | `-s -ci -bn -sr -i 2`; parse changed output with the shebang-selected shell and restore invalid fixes.                                         |
+| Shell lint                | ShellCheck                                     | Same `*.sh` files after formatting                  | `--enable=all --severity=style --external-sources`.                                                                                            |
+| Nested dependencies       | `deptry`                                       | Each sorted nested project                          | Dependency checks with derived first-party/development extras and optional site-packages; no deeper-nested exclusions supplied.                |
+| Root dependencies         | `deptry`                                       | Root when `pyproject.toml` exists                   | Same checks, excluding nested and root-generated paths.                                                                                        |
+| Vulnerabilities           | `pip-audit`                                    | Runs from root when `pyproject.toml` exists         | No explicit target dependency set, `.venv` or database selection supplied; target-project coverage is unproven.                                |
+| Staleness                 | Native PyPI comparison                         | Root manifest, lock and holds                       | Version/specifier and hold checks; no rewriting.                                                                                               |
 
 Seeded plugins target JSON, Markdown, TOML, Dockerfile, YAML, CSS/markup, GraphQL and SQL; exact extensions depend on resolved plugins.
 Normal failures accumulate; exceptions can terminate the run.
@@ -134,19 +134,19 @@ example = "Revisit when the required integration supports the latest release"
 - Git tracking/ignore rules constrain the native walker, not every external tool. Generated Ruff, `dprint` and `typos` configs do not copy arbitrary project rule switches.
 - Python comment prefixes preserve source directives, copyright/SPDX and reason text; their syntax and reasons are not validated. Child tools interpret suppressions. Test filenames activate fixed exemptions, and shebangs choose parse validation only for selected `*.sh` files.
 
-| Variable | Effect |
-| --- | --- |
-| `CI` | Any nonempty value forces tool-refresh attempts; does not select `check` or force plugin refresh. |
-| `GITHUB_ACTIONS` | Same nonempty-value CI detection. |
-| `LINTMAX_SKIP_STALENESS` | Any nonempty value skips all staleness and hold validation. |
-| `PATH` | Standard executable lookup; tool resolution also checks the `uv` bin directory. |
-| `HOME` | Standard-library home lookup locates shared caches; no explicit XDG override. |
-| `TMPDIR`, `TEMP`, `TMP` | Python's temporary-directory defaults can consult these for generated-config placement. |
-| `PYTHONPATH` | Inherited normally; replaced with target site-packages for `deptry` when found. The remaining environment is forwarded. |
-| `UV_PUBLISH_TOKEN` | Repository release automation only: enables publishing when nonempty; supplied from secret `PYPI_TOKEN`. |
-| `GH_TOKEN` | Repository cleanup automation only: authentication for `gh`. |
-| `REPO`, `KEEP_RUN_ID` | Repository CI-run pruning inputs. |
-| `GITHUB_REF_NAME`, `GITHUB_REPOSITORY` | Repository release-pruning inputs. |
+| Variable                               | Effect                                                                                                                  |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `CI`                                   | Any nonempty value forces tool-refresh attempts; does not select `check` or force plugin refresh.                       |
+| `GITHUB_ACTIONS`                       | Same nonempty-value CI detection.                                                                                       |
+| `LINTMAX_SKIP_STALENESS`               | Any nonempty value skips all staleness and hold validation.                                                             |
+| `PATH`                                 | Standard executable lookup; tool resolution also checks the `uv` bin directory.                                         |
+| `HOME`                                 | Standard-library home lookup locates shared caches; no explicit XDG override.                                           |
+| `TMPDIR`, `TEMP`, `TMP`                | Python's temporary-directory defaults can consult these for generated-config placement.                                 |
+| `PYTHONPATH`                           | Inherited normally; replaced with target site-packages for `deptry` when found. The remaining environment is forwarded. |
+| `UV_PUBLISH_TOKEN`                     | Repository release automation only: enables publishing when nonempty; supplied from secret `PYPI_TOKEN`.                |
+| `GH_TOKEN`                             | Repository cleanup automation only: authentication for `gh`.                                                            |
+| `REPO`, `KEEP_RUN_ID`                  | Repository CI-run pruning inputs.                                                                                       |
+| `GITHUB_REF_NAME`, `GITHUB_REPOSITORY` | Repository release-pruning inputs.                                                                                      |
 
 ## Strictness policy
 
@@ -156,21 +156,21 @@ example = "Revisit when the required integration supports the latest release"
 
 ## Earned disables
 
-| Rule | Reason |
-| --- | --- |
-| `D100`–`D107` | Always ignored as the docstring-required family; no individual justification recorded in product source. |
-| `S404`, `S603` | Always ignored under subprocess policy; no individual rationale recorded in product source. |
-| `S314`, `S405` | Ignored only when project-interpreter Expat is at least `2.7.2`; unknown/failed probes keep them enabled. |
-| `CPY001` | Ignored without a declared notice regex because the gate cannot infer the legal holder. |
-| `S101` | Tests only: `assert` is pytest's assertion API. |
-| `PLR2004` | Tests only: naming an expected literal merely restates the assertion. |
-| `INP001` | Tests only: test directories intentionally lack `__init__.py`. |
-| `PLC2701`, `SLF001` | Tests only: tests need access to subject internals. |
-| `T201`, `T203` fixes only | Withheld to preserve CLI output; rules remain checked. |
-| `F401` fixes only | Withheld to preserve side-effect imports; rule remains checked. |
-| `PIE794` fixes only | Withheld to preserve the later assignment Python keeps; rule remains checked. |
-| `RUF027` fixes only | Withheld to avoid turning literal braces into interpolation; rule remains checked. |
-| `PLR6104` fixes only | Withheld to avoid in-place mutation of caller-held data; rule remains checked. |
+| Rule                      | Reason                                                                                                    |
+| ------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `D100`–`D107`             | Always ignored as the docstring-required family; no individual justification recorded in product source.  |
+| `S404`, `S603`            | Always ignored under subprocess policy; no individual rationale recorded in product source.               |
+| `S314`, `S405`            | Ignored only when project-interpreter Expat is at least `2.7.2`; unknown/failed probes keep them enabled. |
+| `CPY001`                  | Ignored without a declared notice regex because the gate cannot infer the legal holder.                   |
+| `S101`                    | Tests only: `assert` is pytest's assertion API.                                                           |
+| `PLR2004`                 | Tests only: naming an expected literal merely restates the assertion.                                     |
+| `INP001`                  | Tests only: test directories intentionally lack `__init__.py`.                                            |
+| `PLC2701`, `SLF001`       | Tests only: tests need access to subject internals.                                                       |
+| `T201`, `T203` fixes only | Withheld to preserve CLI output; rules remain checked.                                                    |
+| `F401` fixes only         | Withheld to preserve side-effect imports; rule remains checked.                                           |
+| `PIE794` fixes only       | Withheld to preserve the later assignment Python keeps; rule remains checked.                             |
+| `RUF027` fixes only       | Withheld to avoid turning literal braces into interpolation; rule remains checked.                        |
+| `PLR6104` fixes only      | Withheld to avoid in-place mutation of caller-held data; rule remains checked.                            |
 
 Test exemptions apply to `**/tests/**/*.py`, `**/test_*.py`, `**/*_test.py` and `**/conftest.py`.
 Vulture also allows project names/decorators, detected `TypedDict` fields, `pytestmark` and `@pytest.fixture` for runtime-consumed declarations and static reachability limits.

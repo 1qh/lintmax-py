@@ -1,6 +1,8 @@
 # Copyright (c) lintmax-py contributors. Licensed under the MIT License.
 from __future__ import annotations
 
+import shutil
+import subprocess
 from typing import TYPE_CHECKING
 
 from lintmax_py import gate
@@ -101,6 +103,22 @@ def test_a_manifest_inside_a_declared_generated_path_is_no_nested_project(tmp_pa
     vendored = tmp_path / ".build" / "source"
     vendored.mkdir(parents=True)
     (vendored / "pyproject.toml").write_text('[project]\nname = "vendored"\n', encoding="utf-8")
+    own = tmp_path / "pinned"
+    own.mkdir()
+    (own / "pyproject.toml").write_text('[project]\nname = "inner"\n', encoding="utf-8")
+
+    assert gate.nested_projects(tmp_path) == [own]
+
+
+def test_a_manifest_inside_a_git_ignored_folder_is_no_nested_project(tmp_path: Path) -> None:
+    git = shutil.which("git")
+    assert git is not None
+    subprocess.run([git, "init", "-q", str(tmp_path)], check=True)
+    (tmp_path / ".gitignore").write_text(".work/\n", encoding="utf-8")
+    (tmp_path / "pyproject.toml").write_text('[project]\nname = "outer"\n', encoding="utf-8")
+    scratch = tmp_path / ".work" / "checkout"
+    scratch.mkdir(parents=True)
+    (scratch / "pyproject.toml").write_text('[project]\nname = "scratch"\n', encoding="utf-8")
     own = tmp_path / "pinned"
     own.mkdir()
     (own / "pyproject.toml").write_text('[project]\nname = "inner"\n', encoding="utf-8")

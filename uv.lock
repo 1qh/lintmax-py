@@ -22,7 +22,7 @@ wheels = [
 
 [[package]]
 name = "lintmax-py"
-version = "0.0.21"
+version = "0.0.22"
 source = { editable = "." }
 dependencies = [
     { name = "packaging" },
