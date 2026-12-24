@@ -1,23 +1,21 @@
 # Copyright (c) lintmax-py contributors. Licensed under the MIT License.
 from __future__ import annotations
 
-import json
 import os
 import re
 import sys
 import tomllib
-import urllib.error
-import urllib.request
+from http.client import HTTPException
 from typing import TYPE_CHECKING
 
 from packaging.requirements import InvalidRequirement, Requirement
 from packaging.version import InvalidVersion, Version
 
+from . import registry
+
 if TYPE_CHECKING:
     from pathlib import Path
 
-TIMEOUT = 15
-USER_AGENT = "lintmax-py"
 NAME_RE = re.compile(r"^[A-Za-z0-9._-]+")
 
 
@@ -92,14 +90,13 @@ def holds(root: Path) -> dict[str, str]:
 
 
 def latest(name: str) -> str | None:
-    request = urllib.request.Request(f"https://pypi.org/pypi/{name}/json", headers={"User-Agent": USER_AGENT})
     try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
-            body = json.load(response)
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as error:
-        print(f"lintmax-py: latest {name} unreadable ({error}); staleness unknown", file=sys.stderr)
+        body = registry.fetch("pypi.org", f"/pypi/{name}/json")
+    except (HTTPException, TypeError, ValueError, OSError) as error:
+        sys.stderr.write(f"lintmax-py: latest {name} unreadable ({error}); staleness unknown\n")
         return None
-    version = body.get("info", {}).get("version")
+    info = body.get("info")
+    version = info.get("version") if isinstance(info, dict) else None
     return str(version) if version else None
 
 

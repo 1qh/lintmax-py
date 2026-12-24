@@ -6,14 +6,14 @@ import json
 import re
 import sys
 import time
-import urllib.error
-import urllib.request
 from collections import Counter
+from http.client import HTTPException
 from pathlib import Path
 
-HOST = "https://plugins.dprint.dev/"
-TIMEOUT = 15
-USER_AGENT = "lintmax-py"
+from . import registry
+
+DOMAIN = "plugins.dprint.dev"
+HOST = f"https://{DOMAIN}/"
 TTL_SECONDS = 6 * 60 * 60
 
 
@@ -108,14 +108,12 @@ def plugin_path(pinned: str) -> str | None:
 
 
 def latest_url(path: str) -> str | None:
-    request = urllib.request.Request(f"{HOST}{path}/latest.json", headers={"User-Agent": USER_AGENT})
     try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:  # ruff: ignore[suspicious-url-open-usage]
-            body = json.load(response)
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as error:
-        print(f"lintmax-py: latest {path} unreadable ({error}); keeping the pinned plugin", file=sys.stderr)
+        body = registry.fetch(DOMAIN, f"/{path}/latest.json")
+    except (HTTPException, TypeError, ValueError, OSError) as error:
+        sys.stderr.write(f"lintmax-py: latest {path} unreadable ({error}); keeping the pinned plugin\n")
         return None
-    url = body.get("url") if isinstance(body, dict) else None
+    url = body.get("url")
     return url if isinstance(url, str) and url.startswith(HOST) else None
 
 
