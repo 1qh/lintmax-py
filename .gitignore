@@ -8,3 +8,4 @@ CLAUDE.local.md
 .codex-lane-common.txt
 briefs_*.md
 .work/
+.lane-*.md
