@@ -11,8 +11,8 @@ XML_PARSER = ("S314", "S405")
 SAFE_EXPAT = (2, 7, 2)
 
 
-def inventory(ruff: str) -> list[dict[str, object]]:
-    res = run([ruff, "rule", "--all", "--output-format", "json"])
+def inventory(ruff: str, cwd: str | None = None) -> list[dict[str, object]]:
+    res = run([ruff, "rule", "--all", "--output-format", "json"], cwd=cwd)
     if res.code != 0:
         msg = f"ruff rule --all failed: {res.out}"
         raise RuntimeError(msg)
@@ -50,8 +50,8 @@ def ignored() -> list[str]:
     return [*DOCSTRING_REQUIRED, *SUBPROCESS_POLICY]
 
 
-def expat_version(python: str) -> tuple[int, ...] | None:
-    res = run([python, "-c", "import pyexpat; print(pyexpat.EXPAT_VERSION)"])
+def expat_version(python: str, cwd: str) -> tuple[int, ...] | None:
+    res = run([python, "-I", "-c", "import pyexpat; print(pyexpat.EXPAT_VERSION)"], cwd=cwd)
     if res.code != 0:
         return None
     digits = res.out.strip().removeprefix("expat_").split(".")
@@ -61,8 +61,8 @@ def expat_version(python: str) -> tuple[int, ...] | None:
         return None
 
 
-def xml_safe(python: str) -> bool:
-    found = expat_version(python)
+def xml_safe(python: str, cwd: str) -> bool:
+    found = expat_version(python, cwd)
     return found is not None and found >= SAFE_EXPAT
 
 

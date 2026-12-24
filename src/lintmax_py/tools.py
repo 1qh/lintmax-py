@@ -51,11 +51,11 @@ def mark() -> None:
     path.write_text(str(time.time()), encoding="utf-8")
 
 
-def uv_bin_dir() -> Path | None:
-    result = run(["uv", "tool", "dir", "--bin"], timeout=10, io=RunIO(raw_output=True))
+def uv_bin_dir(cwd: str | None = None) -> Path | None:
+    result = run(["uv", "tool", "dir", "--bin"], cwd=cwd, timeout=10, io=RunIO(raw_output=True))
     if result.code or not (directory := result.out.rstrip("\r\n")):
         return None
-    return Path(directory).absolute()
+    return (Path(cwd) / directory if cwd is not None else Path(directory)).absolute()
 
 
 def resolve(exe: str, uv_bin: Path | None) -> str | None:
@@ -65,15 +65,16 @@ def resolve(exe: str, uv_bin: Path | None) -> str | None:
     return str(Path(located).resolve()) if located is not None else None
 
 
-def ensure() -> tuple[dict[str, str], list[str]]:
-    uv_bin = uv_bin_dir()
+def ensure(cwd: str) -> tuple[dict[str, str], list[str]]:
+    uv_bin = uv_bin_dir(cwd)
     resolved: dict[str, str] = {}
     missing: list[str] = []
     refresh = not fresh()
     for package, exe in TOOLS.items():
         path = resolve(exe, uv_bin)
         if refresh or path is None:
-            res = run(["uv", "tool", "install", "--force", "--quiet", f"{package}@latest"], timeout=900)
+            install = ["uv", "tool", "install", "--force", "--quiet", f"{package}@latest"]
+            res = run(install, cwd=cwd, timeout=900)
             path = resolve(exe, uv_bin)
             if path is None:
                 reason = res.out or f"exit {res.code}"

@@ -47,26 +47,25 @@ def _python_stages(root: Path, cfg: Path, *, fix: bool, execute: Callable[..., R
     execute = execute or run
     found: list[Finding] = []
     ruff_common = ["--config", str(cfg / "ruff.toml"), "--no-cache"]
+    cwd = str(root)
     if fix:
-        found += _stage("ruff format", execute(["ruff", "format", *ruff_common, str(root)]))
+        found += _stage("ruff format", execute(["ruff", "format", *ruff_common, cwd], cwd=cwd))
         found += _stage(
             "ruff check",
-            execute(["ruff", "check", "--fix", "--unsafe-fixes", *ruff_common, str(root)]),
+            execute(["ruff", "check", "--fix", "--unsafe-fixes", *ruff_common, cwd], cwd=cwd),
         )
-        found += _stage("ruff format", execute(["ruff", "format", *ruff_common, str(root)]))
+        found += _stage("ruff format", execute(["ruff", "format", *ruff_common, cwd], cwd=cwd))
     else:
-        found += _stage("ruff format", execute(["ruff", "format", "--check", *ruff_common, str(root)]))
-        found += _stage("ruff check", execute(["ruff", "check", *ruff_common, str(root)]))
+        found += _stage("ruff format", execute(["ruff", "format", "--check", *ruff_common, cwd], cwd=cwd))
+        found += _stage("ruff check", execute(["ruff", "check", *ruff_common, cwd], cwd=cwd))
     nested = nested_projects(root)
     excludes = [arg for sub in nested for arg in ("--exclude", f"{sub.relative_to(root).as_posix()}/")]
     excludes += [arg for pat in generated(root) for arg in ("--exclude", f"{pat}/", "--exclude", pat)]
-    found += _stage("ty", execute(["ty", "check", "--error", "all", *_environment(root), *excludes, str(root)]))
+    ty = ["ty", "check", "--error", "all", "--project"]
+    found += _stage("ty", execute([*ty, cwd, *_environment(root), *excludes, cwd], cwd=cwd))
     for sub in nested:
         label = f"ty {sub.relative_to(root).as_posix()}"
-        found += _stage(
-            label,
-            execute(["ty", "check", "--error", "all", "--project", str(sub), *_environment(sub), str(sub)]),
-        )
+        found += _stage(label, execute([*ty, str(sub), *_environment(sub), str(sub)], cwd=str(sub)))
     excluded = ",".join([
         *(f"*/{name}/*" for name in sorted(SKIP_DIRS)),
         *(glob for pat in generated(root) for glob in (str(root / pat), str(root / pat / "*"))),
@@ -76,12 +75,12 @@ def _python_stages(root: Path, cfg: Path, *, fix: bool, execute: Callable[..., R
     fields = config.typed_dict_fields(python_paths)
     allowances["ignore_names"] = sorted({*allowances.get("ignore_names", []), *fields, *RUNTIME_NAMES})
     allowances["ignore_decorators"] = sorted({*allowances.get("ignore_decorators", []), *RUNTIME_DECORATORS})
-    vulture_args = ["vulture", "--exclude", excluded]
+    vulture_args = ["vulture", "--config", str(root / "pyproject.toml"), "--exclude", excluded]
     for key, values in sorted(allowances.items()):
         vulture_args += [f"--{key.replace('_', '-')}", ",".join(values)]
     python_files = [str(p) for p in python_paths]
     if python_files:
-        found += _stage("vulture", execute([*vulture_args, *python_files]))
+        found += _stage("vulture", execute([*vulture_args, *python_files], cwd=cwd))
     return found
 
 
@@ -136,7 +135,7 @@ def _deptry_args(root: Path) -> list[str]:
         The arguments deptry is invoked with.
 
     """
-    args: list[str] = ["."]
+    args: list[str] = [".", "--config", str(root / "pyproject.toml")]
     packages = sorted({
         entry.name
         for parent in (root, root / "src")
@@ -267,17 +266,23 @@ def _format_markdown(
     return [Finding(stage="dprint", detail=f"{path}: needs formatting (run fix)")]
 
 
-def _shell_format(scripts: list[Path], *, fix: bool, execute: Callable[..., Result] | None = None) -> list[Finding]:
+def _shell_format(
+    scripts: list[Path],
+    *,
+    cwd: str,
+    fix: bool,
+    execute: Callable[..., Result] | None = None,
+) -> list[Finding]:
     execute = execute or run
     originals = {path: path.read_bytes() for path in scripts}
     found: list[Finding] = []
     if fix:
-        found += _stage("shfmt", execute(["shfmt", "-w", *SHFMT_FLAGS, *(str(path) for path in scripts)]))
+        found += _stage("shfmt", execute(["shfmt", "-w", *SHFMT_FLAGS, *map(str, scripts)], cwd=cwd))
     for path, original in originals.items():
         if fix:
             formatted = path.read_bytes()
         else:
-            preview = execute(["shfmt", *SHFMT_FLAGS, str(path)], io=RunIO(raw_output=True))
+            preview = execute(["shfmt", *SHFMT_FLAGS, str(path)], cwd=cwd, io=RunIO(raw_output=True))
             if preview.code:
                 found += _stage("shfmt", preview)
                 continue
@@ -286,7 +291,7 @@ def _shell_format(scripts: list[Path], *, fix: bool, execute: Callable[..., Resu
             continue
         shebang = SHELL_SHEBANG.match(original)
         shell = shebang[1].decode("ascii") if shebang else "sh"
-        parsed = run([shell, "-n"], io=RunIO(input_bytes=formatted))
+        parsed = run([shell, "-n"], cwd=cwd, io=RunIO(input_bytes=formatted))
         if parsed.code:
             if fix:
                 path.write_bytes(original)
@@ -305,8 +310,13 @@ def _repo_stages(root: Path, cfg: Path, *, fix: bool, execute: Callable[..., Res
     found += _stage("typos", execute(typos_args, cwd=str(root)))
     scripts = [path for path in sources(root, "*.sh") if path.is_file()]
     if scripts:
-        found += _shell_format(scripts, fix=fix, execute=execute)
-        found += _stage("shellcheck", execute(["shellcheck", *SHELLCHECK_FLAGS, *(str(path) for path in scripts)]))
+        found += _shell_format(scripts, cwd=str(root), fix=fix, execute=execute)
+        shellcheck = ["shellcheck", *SHELLCHECK_FLAGS]
+        for name in (".shellcheckrc", "shellcheckrc"):
+            if (root / name).is_file():
+                shellcheck += ["--rcfile", str(root / name)]
+                break
+        found += _stage("shellcheck", execute([*shellcheck, *map(str, scripts)], cwd=str(root)))
     for sub in nested_projects(root):
         label = f"deptry {sub.relative_to(root).as_posix()}"
         found += _stage(label, execute(["deptry", *_deptry_args(sub)], cwd=str(sub), env=_deptry_env(sub)))
@@ -318,7 +328,7 @@ def _repo_stages(root: Path, cfg: Path, *, fix: bool, execute: Callable[..., Res
 
 
 def run_gate(root: Path, *, fix: bool) -> list[Finding]:
-    resolved, missing = tools.ensure()
+    resolved, missing = tools.ensure(str(root))
     findings = [Finding(stage="toolchain", detail=m) for m in missing]
     ruff = resolved.get("ruff")
     if ruff is None:
@@ -327,7 +337,7 @@ def run_gate(root: Path, *, fix: bool) -> list[Finding]:
     def execute(
         argv: list[str],
         *,
-        cwd: str | None = None,
+        cwd: str,
         env: dict[str, str] | None = None,
         io: RunIO = DEFAULT_IO,
     ) -> Result:
@@ -337,7 +347,7 @@ def run_gate(root: Path, *, fix: bool) -> list[Finding]:
             return Result(code=127, out=f"{name}: not installed")
         return run([executable, *args], cwd=cwd, env=env, io=io)
 
-    inventory = rules.inventory(ruff)
+    inventory = rules.inventory(ruff, str(root))
     cfg, _digest = config.materialize(inventory, root)
 
     if fix:

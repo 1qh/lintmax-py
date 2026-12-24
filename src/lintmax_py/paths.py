@@ -88,7 +88,8 @@ def carried(root: Path) -> set[Path] | None:
         The absolute paths version control reports, or nothing when the root is not a git checkout.
 
     """
-    res = run(["git", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"])
+    args = ["git", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"]
+    res = run(args, cwd=str(root))
     if res.code != 0:
         return None
     return {(root / name).resolve() for name in res.out.split("\0") if name}

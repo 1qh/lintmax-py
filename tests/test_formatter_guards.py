@@ -52,7 +52,7 @@ def test_shfmt_preserves_a_case_that_its_output_breaks(
         return Result(code=2, out=PARSER_ERROR) if io.input_bytes == BROKEN_CASE else Result(code=0, out="")
 
     monkeypatch.setattr(gate, "run", fake)
-    findings = gate._shell_format([broken, safe], fix=fix)
+    findings = gate._shell_format([broken, safe], cwd=str(tmp_path), fix=fix)
     assert findings
     assert findings[0] == gate.Finding(stage="shfmt", detail=f"{broken}: {PARSER_ERROR}")
     assert findings[1:] == ([] if fix else [gate.Finding(stage="shfmt", detail=f"{safe}: needs formatting (run fix)")])

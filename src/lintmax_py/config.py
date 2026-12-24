@@ -143,7 +143,7 @@ def project_python(root: Path) -> str:
 def ruff_toml(inventory: list[dict[str, object]], root: Path) -> str:
     select = rules.selection(inventory)
     ignore = rules.ignored()
-    if rules.xml_safe(project_python(root)):
+    if rules.xml_safe(project_python(root), str(root)):
         ignore = [*ignore, *rules.XML_PARSER]
     allowed = confusables(root)
     allowed_line = toml_array("allowed-confusables", allowed) if allowed else ""

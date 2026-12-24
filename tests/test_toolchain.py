@@ -88,7 +88,7 @@ def test_missing_tool_reports_path_and_uv_bin(tmp_path: Path, monkeypatch: pytes
 
     monkeypatch.setattr(tools, "run", fake_uv)
 
-    resolved, missing = tools.ensure()
+    resolved, missing = tools.ensure(str(tmp_path))
     assert resolved == {}
     assert missing == [
         f"vulture: install of vulture did not produce it (exit 0). Searched PATH and the uv tool bin directory ({uv_bin})",
@@ -100,9 +100,9 @@ def test_missing_tool_reports_path_and_uv_bin(tmp_path: Path, monkeypatch: pytes
 
 
 def test_the_xml_rules_stand_down_only_for_a_protected_expat(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(rules, "expat_version", lambda _python: (2, 7, 4))
-    assert rules.xml_safe("python")
-    monkeypatch.setattr(rules, "expat_version", lambda _python: (2, 6, 0))
-    assert not rules.xml_safe("python")
-    monkeypatch.setattr(rules, "expat_version", lambda _python: None)
-    assert not rules.xml_safe("python")
+    monkeypatch.setattr(rules, "expat_version", lambda _python, _cwd: (2, 7, 4))
+    assert rules.xml_safe("python", ".")
+    monkeypatch.setattr(rules, "expat_version", lambda _python, _cwd: (2, 6, 0))
+    assert not rules.xml_safe("python", ".")
+    monkeypatch.setattr(rules, "expat_version", lambda _python, _cwd: None)
+    assert not rules.xml_safe("python", ".")
